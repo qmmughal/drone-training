@@ -2,9 +2,11 @@
 
 Race up to three friends on your local network, fly through seven gates in shifting wind, or practice holding altitude and landing on the H. AeroDrill is a keyboard-controlled 3D browser game built with Three.js.
 
-![AeroDrill gameplay showing a drone climbing and banking through the first three gates](docs/media/AeroDrill.gif)
+[![AeroDrill gameplay showing gust corrections, banking through gates, and two pilots racing to land](docs/media/AeroDrill-features.gif)](https://raw.githubusercontent.com/qmmughal/drone-training/main/docs/media/AeroDrill-features.mp4)
 
-[Watch the 720p clip](docs/media/AeroDrill.mp4) | [Open the setup and user manual](docs/AeroDrill.pdf)
+[**Watch the 25-second feature video**](https://raw.githubusercontent.com/qmmughal/drone-training/main/docs/media/AeroDrill-features.mp4) (720p MP4 with sound) | [Setup and user manual](docs/AeroDrill.pdf)
+
+The video uses scripted controls in the game. Watch the wind arrow change as the drone drifts, then see how it banks and brakes. The second half follows two pilots from the start of a LAN race to the final gate and touchdown.
 
 ## Play on Windows
 
