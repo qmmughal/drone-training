@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>AeroDrill | Drone Training</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+<div class="brand glass"><svg viewBox="0 0 40 36" class="logo"><path d="M10 7L30 29M10 29L30 7" stroke-width="5"/><circle cx="9" cy="7" r="6"/><circle cx="31" cy="7" r="6"/><circle cx="9" cy="29" r="6"/><circle cx="31" cy="29" r="6"/></svg>Aero<span>Drill</span></div>
+<div class="compass glass"><div id="tape"></div><b id="degrees">000&deg;</b></div>
+<nav>
+<button id="sound" title="Toggle sound" aria-label="Toggle sound"><svg><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 10l5 5m0-5l-5 5"/></svg></button>
+<button id="camera" title="Switch camera (C)"><svg><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-4v12l-7-4"/></svg><span id="view">Chase</span></button>
+<button id="pause" title="Pause (Esc)" aria-label="Pause"><svg><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+</nav></header>
+<section class="mission glass">
+<button id="choose"><i></i><span id="course">Gate circuit</span><svg><path d="M6 9l6 6 6-6"/></svg></button>
+<div id="objective">Fly through gate 1</div>
+<div id="progress"></div>
+<div class="row"><span id="count"></span><span class="time"><svg><circle cx="12" cy="13" r="8"/><path d="M12 9v5l3 1M10 2h4"/></svg><span id="timer"></span></span></div>
+</section>
+<div id="marker"></div><div id="hint"></div>
+<section class="stats glass">
+<div><small>ALTITUDE</small><strong id="alt"></strong> m</div>
+<div><small>SPEED</small><strong id="speed"></strong> m/s</div>
+<div><small>TARGET</small><strong id="dist"></strong> m</div>
+</section>
+<section class="keys glass"><button id="help">Controls <svg><path d="M6 9l6 6 6-6"/></svg></button>
+<div id="bindings"><div><kbd>W</kbd><kbd>S</kbd>Forward / Back</div><div><kbd>A</kbd><kbd>D</kbd>Strafe</div><div><kbd>Q</kbd><kbd>E</kbd>Turn</div><div><kbd>&uarr;</kbd><kbd>&darr;</kbd>Rise / Lower</div><div><kbd>R</kbd>Restart</div></div></section>
+<dialog id="panel"><small>AERODRILL &nbsp; / &nbsp; TRAINING</small><h1 id="title"></h1><p id="detail"></p><div id="choices"></div></dialog>
+<script>document.querySelectorAll('svg:not(.logo)').forEach(s=>s.setAttribute('viewBox','0 0 24 24'))</script>
+<script type="module" src="game.js"></script></body></html>
+
