@@ -2,3 +2,4 @@ node_modules/
 .flight-session
 tmp/
 docs/LinkedIn.txt
+.lan-session

@@ -90,7 +90,7 @@ for(const side of [-1,1]){
   }
  }
 }
-const route=[[0,3,-16],[5,4,-31],[10,5,-46],[4,4,-61],[-5,3,-76],[-9,4,-91],[0,3,-105]]
+import {aircraft,weather,route,controls,wind,fly,crossing,landed} from './flight.mjs'
 function pad(z){
  add(tube,black,0,.03,z,3.6,.12,3.6)
  for(const [r,c,y] of [[3.38,orange,.1],[3.06,black,.11],[2.65,white,.12],[2.49,black,.13]])add(tube,c,0,y,z,r,.01,r)
@@ -153,6 +153,152 @@ shadow.rotation.x=-pi/2;shadow.material.transparent=true;shadow.material.opacity
 const modes=['Gate circuit','Hover practice','Free flight'],pos=new V(),vel=new V(),keys=new Set()
 let yaw,mode,index,time,active,hold,fpv=false,ctx,muted=true,motor,notice,until,finished
 const clamp=T.MathUtils.clamp
+let session=null,network=[],ship=aircraft(),level=1
+const rivals=new Map()
+const pilotColors=['','#14cdf5','#f87cce','#ffd24e','#81ff71']
+fetch('/network').then(r=>r.json()).then(a=>network=a).catch(()=>{})
+function windMenu(){
+ if(session)return
+ menu('Wind conditions','Changing wind restarts your exercise. The host sets the wind for all racers.',[
+  ...['Calm - still air','Breeze - light drift','Gusts - shifting wind'].map((s,i)=>[s,()=>{level=i;reset()}]),['Cancel',resume]])
+}
+$('weather').onclick=windMenu
+$('race').onclick=()=>session?raceMenu():raceSetup()
+function raceSetup(error=''){
+ menu('Multiplayer race',error||'Race through seven gates and land on H. Two to four pilots. Host wind: '+weather[level]+'.',[
+ ['Create room',()=>enter('create')],['Join with code',()=>enter('join')],['Back',resume]])
+ const field=document.createElement('input')
+ field.placeholder='Six-digit room code';field.maxLength=6;field.inputMode='numeric';field.id='code'
+ field.onkeydown=e=>{if(e.key==='Enter')enter('join')}
+ $('choices').children[1].before(field)
+}
+async function send(data){
+ const response=await fetch('/race',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(3500)})
+ const state=await response.json()
+ if(state.error)throw Error(state.error)
+ return state
+}
+async function enter(action){
+ const code=$('code').value.trim()
+ if(action==='join'&&!/^\d{6}$/.test(code))return $('detail').textContent='Enter the six digits shown on the host screen.'
+ menu('Connecting','Opening room...',[])
+ try{
+  const data=await send({action,code,level})
+  if(!$('panel').open)return
+  reset(0)
+  session={code:data.code,token:data.token,id:data.id,stage:'lobby',next:'poll',oldLevel:level}
+  level=data.level
+  $('course').textContent='Race / P'+data.id
+  $('race').textContent='Leave'
+  $('weather').disabled=true
+  updateRace(data)
+  poll(session)
+ }catch(e){raceSetup(e.message)}
+}
+function leave(message){
+ const s=session
+ if(!s)return
+ session=null
+ send({action:'leave',code:s.code,token:s.token}).catch(()=>{})
+ level=s.oldLevel
+ for(const {model} of rivals.values()){
+  scene.remove(model)
+  model.userData.tag.remove()
+  model.children.forEach(m=>m.material.dispose())
+ }
+ rivals.clear()
+ $('standings').hidden=true
+ $('bindings').lastElementChild.hidden=false
+ $('weather').disabled=false
+ $('race').textContent='Race'
+ reset(0)
+ if(message)raceSetup(message)
+}
+function raceMenu(){
+ if(session.stage==='lobby'||session.stage==='results')return
+ menu('Leave race?','The race continues while this menu is open.',[['Keep flying',resume],['Leave race',()=>leave()]])
+}
+async function poll(s){
+ if(session!==s)return
+ const action=s.next;s.next='poll'
+ try{
+  const data=await send({action,code:s.code,token:s.token,input:controls(keys)})
+  if(session!==s)return
+  updateRace(data)
+  if(s.stage==='results')return
+  setTimeout(()=>poll(s),s.stage==='lobby'?180:s.stage==='results'?500:32)
+ }catch(e){if(session===s)leave('Disconnected. '+e.message)}
+}
+function updateRace(data){
+ const s=session,me=data.pilots.find(p=>p.id===s.id)
+ const sorted=data.pilots.slice().sort((a,b)=>(a.finish||Infinity)-(b.finish||Infinity)||b.gate-a.gate||a.ship.z-b.ship.z)
+ const board=sorted.map((p,i)=>(i+1)+'.  P'+p.id+(p.id===s.id?' (you)':'')+'   '+(p.finish?p.finish.toFixed(2)+' s':data.done?'DNF':p.gate+' / 7')).join('\n')
+ if(data.time===null){
+  const host=data.host===s.id
+  if(s.host!==host){
+   s.host=host
+   const options=[['Leave room',()=>leave()]]
+   if(host)options.unshift(['Start race',()=>{s.next='start'}])
+   menu('Room '+s.code,'',options)
+  }
+  if(host)$('choices').firstChild.disabled=data.pilots.length<2
+  $('detail').textContent='You are P'+s.id+'   /   '+weather[level]+'\n'+data.pilots.map(p=>'P'+p.id).join('  +  ')+'   ('+data.pilots.length+'/4)\n\n'+(network.length?'Share this address and code on your LAN:\n'+network.join('\n'):'Same computer only. Open another browser window at '+location.origin+' or use Start LAN Race.cmd for other devices.')+'\n\n'+(host?'Two pilots required.':'Waiting for the host to start.')
+  return
+ }
+ if(s.stage==='lobby'){
+  $('panel').close();s.stage='flying';keys.clear()
+  ship={...me.ship};sync()
+ }
+ if(s.stage==='results')return
+ s.countdown=data.time<0?Math.ceil(-data.time):data.time<.7?'GO!':''
+ time=me.finish||Math.max(0,data.time)
+ s.goal=me.ship
+ $('bindings').lastElementChild.hidden=true
+ if(index<me.gate)beep(620)
+ while(index<me.gate)gates[index++].material.color.set(0x00bc82)
+ until=me.miss||0;notice=index<7?'Missed gate - back up and realign':'Lift off and retry landing'
+ $('standings').hidden=false;$('standings').textContent=board
+ for(const p of data.pilots){
+  if(p.id===s.id)continue
+  if(!rivals.has(p.id)){
+   const model=drone.clone()
+   model.position.copy(p.ship)
+   const tint=pilotColors[p.id]
+   const tag=document.createElement('div')
+   tag.className='pilot';tag.style.borderColor=tint;tag.textContent='P'+p.id
+   tag.hidden=true;document.body.append(tag)
+   model.userData.tag=tag
+   model.children.forEach(m=>{
+    m.material=m.material.clone()
+    m.material.color.lerp(new T.Color(tint),.72)
+    m.material.transparent=true;m.material.opacity*=.75
+   })
+   scene.add(model);rivals.set(p.id,{model})
+  }
+  rivals.get(p.id).goal=p.ship
+ }
+ for(const [id,r] of rivals)r.model.visible=data.pilots.some(p=>p.id===id)
+ s.finish=me.finish
+ if(data.done){
+  s.stage='results';keys.clear()
+  menu(sorted[0].finish?'P'+sorted[0].id+' wins!':'Time expired',board,[['New room',()=>{leave();raceSetup()}],['Solo flight',()=>leave()]])
+ }
+}
+function interpolate(dt){
+ const a=1-Math.exp(-22*dt)
+ const goal=session.goal
+ if(!goal)return
+ for(const k in ship)ship[k]+=(goal[k]-ship[k])*a
+ sync()
+ for(const {model,goal:g} of rivals.values()){
+  model.position.lerp(g,a)
+  model.rotation.set(g.pitch,g.yaw,g.roll,'YXZ')
+  rotors.forEach(r=>model.children[drone.children.indexOf(r)].rotation.y=r.rotation.y)
+ }
+}
+function sync(){
+ pos.copy(ship);vel.set(ship.vx,ship.vy,ship.vz);yaw=ship.yaw
+}
 function beep(freq){
  if(muted)return
  const o=ctx.createOscillator(),g=ctx.createGain()
@@ -174,7 +320,7 @@ $('sound').onclick=()=>{
 }
 function reset(n=mode){
  mode=n;index=time=hold=yaw=until=0;active=finished=false
- pos.set(0,mode===1?.55:3,0);vel.setScalar(0);keys.clear()
+ ship=aircraft(mode===1?.55:3);sync();keys.clear()
  $('course').textContent=modes[mode]
  gateShadows.visible=n===0
  gates.forEach((g,i)=>{g.parent.visible=!mode;g.material.color.set(i?0xff7431:orange)})
@@ -193,28 +339,30 @@ function menu(title,detail,options){
  $('panel').showModal()
 }
 function courses(){
+ if(session)return raceMenu()
  menu('Choose training','Selecting an exercise starts a new flight.',[...modes.map((m,i)=>[m,()=>reset(i)]),['Cancel',resume]])
 }
 function resume(){if(!finished)$('panel').close();else complete()}
 function pause(){
+ if(session)return raceMenu()
  if(!$('panel').open)menu('Flight paused','Release movement keys to brake and hold altitude. Press C to switch cameras.',[['Resume',resume],['Restart',()=>reset()],['Choose training',courses]])
 }
 function complete(){
  finished=true;beep(920)
- const key='ad-best-'+mode
+ const key='ad-v2-'+mode+'-'+level
  let best=time
  try{best=Math.min(time,Number(localStorage.getItem(key))||Infinity);localStorage.setItem(key,best)}catch{}
  menu(mode?'Hover complete':'Circuit complete','Soft landing! Time '+time.toFixed(1)+' s  /  Personal best '+best.toFixed(1)+' s',[['Fly again',()=>reset()],['Choose training',courses]])
 }
 $('choose').onclick=courses;$('pause').onclick=pause
-$('panel').oncancel=e=>{e.preventDefault();resume()}
+$('panel').oncancel=e=>{e.preventDefault();if(!session||session.stage==='flying')resume()}
 $('help').onclick=()=>{const b=$('bindings');b.hidden=!b.hidden;$('help').lastElementChild.style.transform=b.hidden?'rotate(180deg)':''}
 $('camera').onclick=()=>{$('view').textContent=(fpv=!fpv)?'FPV':'Chase'}
 window.onblur=()=>{keys.clear();if(active)pause()}
 window.onkeydown=e=>{
  if($('panel').open)return
  if(e.code==='Escape'){e.preventDefault();pause()}
- if(e.code==='KeyR')reset()
+ if(!session&&e.code==='KeyR')reset()
  if(e.code==='KeyC'&&!e.repeat)$('camera').click()
  if(['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','Space','ShiftLeft'].includes(e.code)){
   e.preventDefault();keys.add(e.code);active=true
@@ -226,34 +374,24 @@ function target(){
 }
 function tip(s){notice=s;until=time+2}
 function step(dt){
+ if(session)return interpolate(dt)
  if(!active||$('panel').open)return
  time+=dt
- const pressed=k=>+keys.has(k)
- yaw+=(pressed('KeyQ')-pressed('KeyE'))*dt*1.44
- const x=pressed('KeyD')-pressed('KeyA'),z=pressed('KeyS')-pressed('KeyW')
- const up=Math.max(pressed('ArrowUp'),pressed('Space'))-Math.max(pressed('ArrowDown'),pressed('ShiftLeft'))
- const goal=new V(x,0,z).normalize().multiplyScalar(8).applyAxisAngle(new V(0,1,0),yaw)
- goal.y=up*(up>0?3:1.55)
- vel.lerp(goal,1-Math.exp(-4.6*dt))
- const prev=pos.clone()
- pos.addScaledVector(vel,dt)
- const bounds=mode===2?46:16
- if(Math.abs(pos.x)>bounds||pos.z>16||pos.z< -130||pos.y>25)tip('Training boundary')
- pos.clamp(new V(-bounds,.55,-130),new V(bounds,25,16))
- const t=target(),delta=Math.hypot(pos.x-t.x,pos.z-t.z)
+ const prev=fly(ship,controls(keys),level,time,dt,mode===2?46:16)
+ sync()
+ if(prev.boundary)tip('Training boundary')
+ const t=target()
  if(!mode&&index<route.length){
-  if((prev.z-t.z)*(pos.z-t.z)<=0&&prev.z!==pos.z){
-   const cross=prev.lerp(pos,(t.z-prev.z)/(pos.z-prev.z))
-   if(cross.distanceTo(t)<2.24){
-    gates[index++].material.color.set(0x00bc82);beep(510+index*40);until=0
-   }else tip('Missed gate - back up and realign')
-  }
+  const pass=crossing(ship,prev,index)
+  if(pass===1){
+   gates[index++].material.color.set(0x00bc82);beep(510+index*40);until=0
+  }else if(pass===-1)tip('Missed gate - back up and realign')
  }else if(mode===1&&!index){
   hold=pos.distanceTo(t)<.55?hold+dt:0
   if(hold>=5){index++;beep(740)}
  }else if(mode!==2&&pos.y<=.55){
-  if(delta<2.5&&Math.hypot(vel.x,vel.z)<1.2&&prev.y>.55)complete()
-  else if(prev.y>.55)tip('Lift off and descend slowly over H')
+  if(landed(ship,prev,t.z))complete()
+  else if(prev.touchdown)tip('Lift off and descend slowly over H')
  }
 }
 const dirs=['N','NE','E','SE','S','SW','W','NW']
@@ -269,6 +407,22 @@ function display(){
  $('timer').textContent=format(time)
  Array.from($('progress').children).forEach((e,i)=>e.className=i<(mode?Math.floor(hold):index)?'done':'')
  $('hint').textContent=time<until?notice:landing?'Brake over H, then hold \u2193':mode===1?'Use \u2191 and \u2193 to reach 3 m':''
+ if(time>=until&&(landing||mode===1)){
+  const offset=t.clone().sub(pos).applyAxisAngle(new V(0,1,0),-yaw)
+  const gap=Math.hypot(offset.x,offset.z)
+  const dir=Math.abs(offset.x)>Math.abs(offset.z)?(offset.x>0?'D':'A'):(offset.z>0?'S':'W')
+  if(gap>(landing?2.1:.5))$('hint').textContent='Pad '+gap.toFixed(1)+' m away - tap '+dir
+  else if(landing)$('hint').textContent=Math.hypot(vel.x,vel.z)>=1.2?'Brake before descending':'Over pad - hold Down to land'
+ }
+ const [wx,,wz]=wind(level,time)
+ const angle=Math.atan2(wx,-wz)+yaw
+ $('arrow').style.transform='rotate('+angle+'rad)'
+ $('wind').textContent=weather[level]+' '+Math.hypot(wx,wz).toFixed(1)+' m/s'
+ if(session){
+  if(session.countdown)$('hint').textContent=session.countdown
+  if(session.finish)$('hint').textContent='Finished in '+session.finish.toFixed(2)+' s - waiting for other pilots'
+  $('timer').textContent=format(Math.max(0,300-time))
+ }
  const m=$('marker')
  m.hidden=landing&&Math.hypot(pos.x-t.x,pos.z-t.z)<3||mode===1||mode===2&&distance<6
  const local=cam.worldToLocal(t.clone())
@@ -285,15 +439,23 @@ function frame(now){
  let dt=Math.min(.1,(now-last)/1000);last=now
  while(dt>0){step(Math.min(dt,1/90));dt-=1/90}
  drone.position.copy(pos)
- const local=vel.clone().applyAxisAngle(new V(0,1,0),-yaw)
- drone.rotation.set(local.z*.028,yaw,-local.x*.037,'YXZ')
+ drone.rotation.set(ship.pitch,yaw,ship.roll,'YXZ')
  drone.visible=!fpv
  rotors.forEach((r,i)=>r.rotation.y=now*.052*(i%2?1:-1))
  shadow.position.set(pos.x,.18,pos.z)
  if(motor)motor.frequency.value=$('panel').open?0:83+vel.length()*8
  cam.position.set(0,fpv?.04:2,fpv?0:5.6).applyAxisAngle(new V(0,1,0),yaw).add(pos)
- cam.rotation.set(fpv?-.06:-.18,yaw,0,'YXZ')
+ cam.rotation.set(fpv?-.06+ship.pitch*.35:-.18,yaw,fpv?ship.roll*.45:0,'YXZ')
  cam.updateMatrixWorld()
+ for(const {model} of rivals.values()){
+  const tag=model.userData.tag
+  const marker=model.position.clone()
+  marker.y+=.9
+  marker.project(cam)
+  tag.hidden=!model.visible||marker.z<0||marker.z>1||Math.abs(marker.x)>1||Math.abs(marker.y)>1
+  tag.style.left=(marker.x+1)*innerWidth/2+'px'
+  tag.style.top=(1-marker.y)*innerHeight/2+'px'
+ }
  if(now>=hud){display();hud=now+40}
  renderer.render(scene,cam)
  requestAnimationFrame(frame)
