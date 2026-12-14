@@ -1,6 +1,6 @@
 # AeroDrill
 
-Race up to three friends on your local network, fly through seven gates in shifting wind, or practice holding altitude and landing on the H. AeroDrill is a keyboard-controlled 3D browser game built with Three.js.
+Race up to three friends online, fly through seven gates in shifting wind, or practice holding altitude and landing on the H. AeroDrill is a keyboard-controlled 3D browser game built with Three.js.
 
 [![AeroDrill gameplay showing gust corrections, banking through gates, and two pilots racing to land](docs/media/AeroDrill-features.gif)](https://raw.githubusercontent.com/qmmughal/drone-training/main/docs/media/AeroDrill-features.mp4)
 
@@ -10,7 +10,16 @@ The video uses scripted controls in the game. Watch the wind arrow change as the
 
 ## Play in your browser
 
-[Launch AeroDrill](https://drone-training-public.vercel.app/) in a desktop browser with WebGL 2 and a keyboard. Press **W** to start. The hosted version includes all three solo exercises and wind settings. [LAN racing](#race-with-friends) uses the local Node server.
+[Launch AeroDrill](https://drone-training-public.vercel.app/) in a desktop browser with WebGL 2 and a keyboard. Press **W** to start solo flight or select **Race** to play online.
+
+### Race online with friends
+
+1. Choose wind conditions, then select **Race** and **Create room**. No download, account or LAN server is required.
+2. Select **Copy invite link** and send it to up to three friends. Opening the link fills in the room code. Each guest selects **Join with code**. Guests can also open the game, select **Race**, and enter the six digits manually.
+3. Once everyone is in the room, the host selects **Start race**. After the countdown, clear all seven gates and land on the H within five minutes. The fastest valid landing wins.
+4. Keep the host's tab open and active until the results appear. The host's browser runs the simulation. If the host leaves, create a new room. Players can leave with **Esc**.
+
+Share links with people you trust. Anyone with the code can join before the start. Online play uses PeerJS Cloud for introductions and WebRTC data channels for controls and race updates. Peers may see one another's IP addresses. No microphone or camera is needed. If the network blocks WebRTC or signaling is unavailable, try another network or use [LAN racing](#race-with-friends).
 
 ### Deploy to Vercel or Cloudflare Pages
 
@@ -21,7 +30,7 @@ The video uses scripted controls in the game. Watch the wind arrow change as the
 | Build command | Leave empty | Leave empty |
 | Output directory | `public` | `public` |
 
-Use `main` for production. For a manual upload, select the `public` folder. It contains the entire browser game, including the licensed Three.js 0.180.0 modules. No build or Node server is required for solo play.
+Use `main` for production. For a manual upload, select the `public` folder and serve over HTTPS. It contains the game, Three.js 0.180.0 and PeerJS 1.5.5 with their licenses. Online play needs access to PeerJS Cloud. The Windows launchers use the local racing service instead.
 
 ## Play on Windows
 
@@ -43,6 +52,8 @@ npm start
 Open http://127.0.0.1:8765/ and press Ctrl+C in the terminal when finished.
 
 ## Race with friends
+
+For online races, follow [the invite instructions](#race-online-with-friends). The following steps are the optional LAN setup.
 
 ![Two pilots passing the first gate with shared live standings](docs/media/race.png)
 

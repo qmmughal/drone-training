@@ -157,7 +157,8 @@ let session=null,network=[],ship=aircraft(),level=1
 const rivals=new Map()
 const pilotColors=['','#14cdf5','#f87cce','#ffd24e','#81ff71']
 const hosted=!['8765','8766'].includes(location.port)
-if(hosted)$('race').textContent='LAN info'
+let connecting
+if(hosted)$('race').textContent='Race'
 else fetch('/network').then(r=>r.json()).then(a=>network=a).catch(()=>{})
 function windMenu(){
  if(session)return
@@ -166,14 +167,13 @@ function windMenu(){
 }
 $('weather').onclick=windMenu
 $('race').onclick=()=>session?raceMenu():raceSetup()
-function raceSetup(error=''){
- if(hosted)return menu('LAN racing','This web version supports solo flights. For multiplayer, download AeroDrill on the host PC and run Start LAN Race.cmd. Share the local address and room code with players on the same network.',[
-  ['Open setup guide',()=>window.open('https://github.com/qmmughal/drone-training#race-with-friends','_blank','noopener')],
-  ['Back to flight',resume]])
- menu('Multiplayer race',error||'Race through seven gates and land on H. Two to four pilots. Host wind: '+weather[level]+'.',[
+function raceSetup(error='',invite=''){
+ const info=hosted?'Online for 2-4 pilots. Share a link or enter a code. The host keeps this tab open.\n\nPeerJS connects players directly. Other players may see your IP address.':'Race through seven gates and land on H. Two to four pilots.'
+ menu(hosted?'Online race':'Multiplayer race',error||info+'\n\nHost wind: '+weather[level]+'.',[
  ['Create room',()=>enter('create')],['Join with code',()=>enter('join')],['Back',resume]])
  const field=document.createElement('input')
  field.placeholder='Six-digit room code';field.maxLength=6;field.inputMode='numeric';field.id='code'
+ field.value=invite
  field.onkeydown=e=>{if(e.key==='Enter')enter('join')}
  $('choices').children[1].before(field)
 }
@@ -186,25 +186,30 @@ async function send(data){
 async function enter(action){
  const code=$('code').value.trim()
  if(action==='join'&&!/^\d{6}$/.test(code))return $('detail').textContent='Enter the six digits shown on the host screen.'
- menu('Connecting','Opening room...',[])
+ const attempt=new AbortController()
+ connecting=attempt
+ menu('Connecting','Opening room...', [['Cancel',()=>{attempt.abort();resume()}]])
  try{
-  const data=await send({action,code,level})
-  if(!$('panel').open)return
+  const online=hosted?await (await import('./online.mjs')).connect({action,code,level},attempt.signal):null
+  const data=online?online.data:await send({action,code,level})
+  if(attempt.signal.aborted||!$('panel').open){online?.close();return}
   reset(0)
-  session={code:data.code,token:data.token,id:data.id,stage:'lobby',next:'poll',oldLevel:level}
+  session={online,code:data.code,token:data.token,id:data.id,stage:'lobby',next:'poll',oldLevel:level}
   level=data.level
   $('course').textContent='Race / P'+data.id
   $('race').textContent='Leave'
   $('weather').disabled=true
   updateRace(data)
   poll(session)
- }catch(e){raceSetup(e.message)}
+ }catch(e){if(!attempt.signal.aborted)raceSetup(e.message,code)}
+ finally{if(connecting===attempt)connecting=null}
 }
 function leave(message){
  const s=session
  if(!s)return
  session=null
- send({action:'leave',code:s.code,token:s.token}).catch(()=>{})
+ if(s.online)s.online.close()
+ else send({action:'leave',code:s.code,token:s.token}).catch(()=>{})
  level=s.oldLevel
  for(const {model} of rivals.values()){
   scene.remove(model)
@@ -227,7 +232,8 @@ async function poll(s){
  if(session!==s)return
  const action=s.next;s.next='poll'
  try{
-  const data=await send({action,code:s.code,token:s.token,input:controls(keys)})
+  const request={action,code:s.code,token:s.token,input:controls(keys)}
+  const data=s.online?s.online.poll(request):await send(request)
   if(session!==s)return
   updateRace(data)
   if(s.stage==='results')return
@@ -243,11 +249,18 @@ function updateRace(data){
   if(s.host!==host){
    s.host=host
    const options=[['Leave room',()=>leave()]]
+   if(s.online)options.unshift(['Copy invite link',async()=>{
+    const link=location.origin+location.pathname+'#room='+s.code
+    const button=[...$('choices').children].find(b=>b.textContent.includes('invite'))
+    try{await navigator.clipboard.writeText(link);button.textContent='Copied invite link'}
+    catch{window.prompt('Copy this link',link)}
+   }])
    if(host)options.unshift(['Start race',()=>{s.next='start'}])
    menu('Room '+s.code,'',options)
   }
   if(host)$('choices').firstChild.disabled=data.pilots.length<2
-  $('detail').textContent='You are P'+s.id+'   /   '+weather[level]+'\n'+data.pilots.map(p=>'P'+p.id).join('  +  ')+'   ('+data.pilots.length+'/4)\n\n'+(network.length?'Share this address and code on your LAN:\n'+network.join('\n'):'Same computer only. Open another browser window at '+location.origin+' or use Start LAN Race.cmd for other devices.')+'\n\n'+(host?'Two pilots required.':'Waiting for the host to start.')
+  const directions=s.online?'Share the invite link or six-digit code. Keep this tab open until everyone finishes.':network.length?'Share this address and code on your LAN:\n'+network.join('\n'):'Same computer only. Open another browser window at '+location.origin+' or use Start LAN Race.cmd for other devices.'
+  $('detail').textContent='You are P'+s.id+'   /   '+weather[level]+'\n'+data.pilots.map(p=>'P'+p.id).join('  +  ')+'   ('+data.pilots.length+'/4)\n\n'+directions+'\n\n'+(host?(data.pilots.length<2?'Two pilots required.':'Ready to start.'):'Waiting for the host to start.')
   return
  }
  if(s.stage==='lobby'){
@@ -360,7 +373,7 @@ function complete(){
  menu(mode?'Hover complete':'Circuit complete','Soft landing! Time '+time.toFixed(1)+' s  /  Personal best '+best.toFixed(1)+' s',[['Fly again',()=>reset()],['Choose training',courses]])
 }
 $('choose').onclick=courses;$('pause').onclick=pause
-$('panel').oncancel=e=>{e.preventDefault();if(!session||session.stage==='flying')resume()}
+$('panel').oncancel=e=>{e.preventDefault();connecting?.abort();if(!session||session.stage==='flying')resume()}
 $('help').onclick=()=>{const b=$('bindings');b.hidden=!b.hidden;$('help').lastElementChild.style.transform=b.hidden?'rotate(180deg)':''}
 $('camera').onclick=()=>{$('view').textContent=(fpv=!fpv)?'FPV':'Chase'}
 window.onblur=()=>{keys.clear();if(active)pause()}
@@ -466,3 +479,7 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 reset(0);requestAnimationFrame(frame)
+if(hosted&&/^#room=\d{6}$/.test(location.hash)){
+ raceSetup('',location.hash.slice(6))
+ history.replaceState(null,'',location.pathname+location.search)
+}
