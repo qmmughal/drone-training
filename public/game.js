@@ -156,7 +156,7 @@ const clamp=T.MathUtils.clamp
 let session=null,network=[],ship=aircraft(),level=1
 const rivals=new Map()
 const pilotColors=['','#14cdf5','#f87cce','#ffd24e','#81ff71']
-const hosted=document.body.hasAttribute('data-static')
+const hosted=!['8765','8766'].includes(location.port)
 if(hosted)$('race').textContent='LAN info'
 else fetch('/network').then(r=>r.json()).then(a=>network=a).catch(()=>{})
 function windMenu(){

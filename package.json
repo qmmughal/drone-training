@@ -3,7 +3,6 @@
     "three": "^0.180.0"
   },
   "scripts": {
-    "build": "node build.cjs",
     "start": "node server.cjs"
   }
 }

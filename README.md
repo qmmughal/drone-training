@@ -18,10 +18,10 @@ The video uses scripted controls in the game. Watch the wind arrow change as the
 | --- | --- | --- |
 | Git root directory | Repository root (`./`) | Leave blank for repository root |
 | Framework preset | Other | None |
-| Build command | `node build.cjs` | `npm run build` |
-| Output directory | `dist` | `dist` |
+| Build command | Leave empty | Leave empty |
+| Output directory | `public` | `public` |
 
-Use `main` for production. Vercel reads the build and output settings from `vercel.json`. For a manual upload, run `npm ci` and `npm run build` from the repository root, then upload only `dist`. The source folder `public` lacks the Three.js modules that the build copies into `dist`.
+Use `main` for production. For a manual upload, select the `public` folder. It contains the entire browser game, including the licensed Three.js 0.180.0 modules. No build or Node server is required for solo play.
 
 ## Play on Windows
 
