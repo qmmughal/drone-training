@@ -9,7 +9,10 @@ function copy(source, name = path.basename(source)) {
   fs.copyFileSync(path.join(__dirname, source), path.join(out, name))
 }
 for (const file of ['game.js', 'style.css', 'flight.mjs']) copy('public/' + file)
-for (const file of ['three.module.js', 'three.core.js']) copy('node_modules/three/build/' + file)
-copy('node_modules/three/LICENSE', 'three-LICENSE.txt')
+// Keep the locked Three.js release available on hosts with installation disabled.
+copy('vendor/three/three.core.min.js', 'three.core.js')
+const three = fs.readFileSync(path.join(__dirname, 'vendor/three/three.module.min.js'), 'utf8')
+fs.writeFileSync(path.join(out, 'three.module.js'), three.replaceAll('three.core.min.js', 'three.core.js'))
+copy('vendor/three/LICENSE', 'three-LICENSE.txt')
 const html = fs.readFileSync(path.join(__dirname, 'public/index.html'), 'utf8')
 fs.writeFileSync(path.join(out, 'index.html'), html.replace('<body>', '<body data-static>'))
