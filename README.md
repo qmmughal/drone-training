@@ -10,7 +10,7 @@ The video uses scripted controls in the game. Watch the wind arrow change as the
 
 ## Play in your browser
 
-[Launch AeroDrill](https://drone-training-seven.vercel.app/) in a desktop browser with WebGL 2 and a keyboard. Press **W** to start solo flight or select **Race** to play online.
+[Launch AeroDrill](https://drone-training-seven.vercel.app/index.html) in a desktop browser with WebGL 2 and a keyboard. Press **W** to start solo flight or select **Race** to play online.
 
 ### Race online with friends
 
