@@ -156,7 +156,9 @@ const clamp=T.MathUtils.clamp
 let session=null,network=[],ship=aircraft(),level=1
 const rivals=new Map()
 const pilotColors=['','#14cdf5','#f87cce','#ffd24e','#81ff71']
-fetch('/network').then(r=>r.json()).then(a=>network=a).catch(()=>{})
+const hosted=document.body.hasAttribute('data-static')
+if(hosted)$('race').textContent='LAN info'
+else fetch('/network').then(r=>r.json()).then(a=>network=a).catch(()=>{})
 function windMenu(){
  if(session)return
  menu('Wind conditions','Changing wind restarts your exercise. The host sets the wind for all racers.',[
@@ -165,6 +167,9 @@ function windMenu(){
 $('weather').onclick=windMenu
 $('race').onclick=()=>session?raceMenu():raceSetup()
 function raceSetup(error=''){
+ if(hosted)return menu('LAN racing','This web version supports solo flights. For multiplayer, download AeroDrill on the host PC and run Start LAN Race.cmd. Share the local address and room code with players on the same network.',[
+  ['Open setup guide',()=>window.open('https://github.com/qmmughal/drone-training#race-with-friends','_blank','noopener')],
+  ['Back to flight',resume]])
  menu('Multiplayer race',error||'Race through seven gates and land on H. Two to four pilots. Host wind: '+weather[level]+'.',[
  ['Create room',()=>enter('create')],['Join with code',()=>enter('join')],['Back',resume]])
  const field=document.createElement('input')

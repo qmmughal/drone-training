@@ -8,6 +8,21 @@ Race up to three friends on your local network, fly through seven gates in shift
 
 The video uses scripted controls in the game. Watch the wind arrow change as the drone drifts, then see how it banks and brakes. The second half follows two pilots from the start of a LAN race to the final gate and touchdown.
 
+## Play in your browser
+
+[Launch AeroDrill](https://drone-training-public.vercel.app/) in a desktop browser with WebGL 2 and a keyboard. Press **W** to start. The hosted version includes all three solo exercises and wind settings. [LAN racing](#race-with-friends) uses the local Node server.
+
+### Deploy to Vercel or Cloudflare Pages
+
+| Setting | Vercel | Cloudflare Pages |
+| --- | --- | --- |
+| Git root directory | Repository root (`./`) | Leave blank for repository root |
+| Framework preset | Other | None |
+| Build command | `npm run build` | `npm run build` |
+| Output directory | `dist` | `dist` |
+
+Use `main` for production. Vercel reads the build and output settings from `vercel.json`. For a manual upload, run `npm ci` and `npm run build` from the repository root, then upload only `dist`. The source folder `public` lacks the Three.js modules that the build copies into `dist`.
+
 ## Play on Windows
 
 1. Install Node.js 22 or newer with npm. Use a desktop browser with WebGL 2.
