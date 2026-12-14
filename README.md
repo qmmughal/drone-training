@@ -10,7 +10,7 @@ The video uses scripted controls in the game. Watch the wind arrow change as the
 
 ## Play in your browser
 
-[Launch AeroDrill](https://drone-training-public.vercel.app/) in a desktop browser with WebGL 2 and a keyboard. Press **W** to start solo flight or select **Race** to play online.
+[Launch AeroDrill](https://drone-training-seven.vercel.app/) in a desktop browser with WebGL 2 and a keyboard. Press **W** to start solo flight or select **Race** to play online.
 
 ### Race online with friends
 
@@ -88,12 +88,12 @@ The clock starts on your first movement. Personal bests for completed exercises 
 | Keys | Action |
 | --- | --- |
 | W / S | Fly forward / backward |
-| A / D | Slide left / right |
+| Left / Right arrows or A / D | Slide left / right |
 | Q / E | Turn left / right |
 | Up / Down | Climb / descend |
 | C | Switch between chase and first-person views |
 | Esc / R | Pause / restart in solo play |
 
-Use the speaker button to enable sound. The game uses assisted braking and altitude hold. Scenery is decorative, and the flight model is simplified for gameplay.
+Hold the on-screen buttons in **Controls** with a mouse or touchscreen to move. You can hold multiple controls together on touchscreens. Use the speaker button to enable sound. The game uses assisted braking and altitude hold. Scenery is decorative, and the flight model is simplified for gameplay.
 
 Run `node --test flight.test.mjs` to check flight response, scoring, room limits and a simulated two-player race.

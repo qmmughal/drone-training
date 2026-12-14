@@ -23,7 +23,12 @@
 <div><small>TARGET</small><strong id="dist"></strong> m</div>
 </section>
 <section class="keys glass"><button id="help">Controls <svg><path d="M6 9l6 6 6-6"/></svg></button>
-<div id="bindings"><div><kbd>W</kbd><kbd>S</kbd>Forward / Back</div><div><kbd>A</kbd><kbd>D</kbd>Strafe</div><div><kbd>Q</kbd><kbd>E</kbd>Turn</div><div><kbd>&uarr;</kbd><kbd>&darr;</kbd>Rise / Lower</div><div><kbd>R</kbd>Restart</div></div></section>
+<div id="bindings">
+<div><button data-key="KeyW" aria-label="Forward">W</button><button data-key="KeyS" aria-label="Back">S</button>Forward / Back</div>
+<div><button data-key="ArrowLeft" aria-label="Move left">&larr;</button><button data-key="ArrowRight" aria-label="Move right">&rarr;</button>Left / Right (A D)</div>
+<div><button data-key="ArrowUp" aria-label="Rise">&uarr;</button><button data-key="ArrowDown" aria-label="Lower">&darr;</button>Rise / Lower</div>
+<div><button data-key="KeyQ" aria-label="Turn left">Q</button><button data-key="KeyE" aria-label="Turn right">E</button>Turn</div>
+<div><button id="restart" aria-label="Restart">R</button>Restart</div></div></section>
 <dialog id="panel"><small>AERODRILL &nbsp; / &nbsp; TRAINING</small><h1 id="title"></h1><p id="detail"></p><div id="choices"></div></dialog>
 <script>document.querySelectorAll('svg:not(.logo)').forEach(s=>s.setAttribute('viewBox','0 0 24 24'))</script>
 <script type="module" src="game.js"></script></body></html>

@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {aircraft,fly,wind,route,crossing,landed} from './public/flight.mjs'
+import {aircraft,fly,wind,route,crossing,landed,controls} from './public/flight.mjs'
+test('arrow strafing works with keyboard aliases and opposite inputs cancel',()=>{
+ const read=(...keys)=>controls(new Set(keys))
+ assert.deepEqual(read('ArrowLeft','ArrowUp'),[-1,0,0,1])
+ assert.deepEqual(read('ArrowRight','KeyD','KeyW'),[1,-1,0,0])
+ assert.deepEqual(read('ArrowRight','KeyA'),[0,0,0,0])
+})
 import {race} from './races.mjs'
 
 test('wind creates drift and controls bank before braking',()=>{

@@ -151,6 +151,21 @@ const shadow=part(scene,disc,0x172b35,0,.18,0,1.23,.73,1)
 shadow.rotation.x=-pi/2;shadow.material.transparent=true;shadow.material.opacity=.31
 
 const modes=['Gate circuit','Hover practice','Free flight'],pos=new V(),vel=new V(),keys=new Set()
+const pointers=new Map()
+const held={has:code=>keys.has(code)||[...pointers.values()].includes(code)}
+function releaseControls(){keys.clear();pointers.clear()}
+for(const button of document.querySelectorAll('[data-key]')){
+ button.onpointerdown=e=>{
+  if(e.button!==0||$('panel').open)return
+  e.preventDefault()
+  button.setPointerCapture(e.pointerId)
+  pointers.set(e.pointerId,button.dataset.key)
+  active=true
+ }
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>pointers.delete(e.pointerId)
+ button.oncontextmenu=e=>e.preventDefault()
+}
+$('restart').onclick=()=>{if(!session)reset()}
 let yaw,mode,index,time,active,hold,fpv=false,ctx,muted=true,motor,notice,until,finished
 const clamp=T.MathUtils.clamp
 let session=null,network=[],ship=aircraft(),level=1
@@ -232,7 +247,7 @@ async function poll(s){
  if(session!==s)return
  const action=s.next;s.next='poll'
  try{
-  const request={action,code:s.code,token:s.token,input:controls(keys)}
+  const request={action,code:s.code,token:s.token,input:controls(held)}
   const data=s.online?s.online.poll(request):await send(request)
   if(session!==s)return
   updateRace(data)
@@ -264,7 +279,7 @@ function updateRace(data){
   return
  }
  if(s.stage==='lobby'){
-  $('panel').close();s.stage='flying';keys.clear()
+  $('panel').close();s.stage='flying';releaseControls()
   ship={...me.ship};sync()
  }
  if(s.stage==='results')return
@@ -298,7 +313,7 @@ function updateRace(data){
  for(const [id,r] of rivals)r.model.visible=data.pilots.some(p=>p.id===id)
  s.finish=me.finish
  if(data.done){
-  s.stage='results';keys.clear()
+  s.stage='results';releaseControls()
   menu(sorted[0].finish?'P'+sorted[0].id+' wins!':'Time expired',board,[['New room',()=>{leave();raceSetup()}],['Solo flight',()=>leave()]])
  }
 }
@@ -338,7 +353,7 @@ $('sound').onclick=()=>{
 }
 function reset(n=mode){
  mode=n;index=time=hold=yaw=until=0;active=finished=false
- ship=aircraft(mode===1?.55:3);sync();keys.clear()
+ ship=aircraft(mode===1?.55:3);sync();releaseControls()
  $('course').textContent=modes[mode]
  gateShadows.visible=n===0
  gates.forEach((g,i)=>{g.parent.visible=!mode;g.material.color.set(i?0xff7431:orange)})
@@ -347,7 +362,7 @@ function reset(n=mode){
 }
 const format=t=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String(v).padStart(2,'0')).join(':')
 function menu(title,detail,options){
- keys.clear()
+ releaseControls()
  $('title').textContent=title;$('detail').textContent=detail
  $('choices').replaceChildren()
  for(const [label,fn] of options){
@@ -376,13 +391,13 @@ $('choose').onclick=courses;$('pause').onclick=pause
 $('panel').oncancel=e=>{e.preventDefault();connecting?.abort();if(!session||session.stage==='flying')resume()}
 $('help').onclick=()=>{const b=$('bindings');b.hidden=!b.hidden;$('help').lastElementChild.style.transform=b.hidden?'rotate(180deg)':''}
 $('camera').onclick=()=>{$('view').textContent=(fpv=!fpv)?'FPV':'Chase'}
-window.onblur=()=>{keys.clear();if(active)pause()}
+window.onblur=()=>{releaseControls();if(active)pause()}
 window.onkeydown=e=>{
  if($('panel').open)return
  if(e.code==='Escape'){e.preventDefault();pause()}
  if(!session&&e.code==='KeyR')reset()
  if(e.code==='KeyC'&&!e.repeat)$('camera').click()
- if(['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','Space','ShiftLeft'].includes(e.code)){
+ if(['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft'].includes(e.code)){
   e.preventDefault();keys.add(e.code);active=true
  }
 }
@@ -395,7 +410,7 @@ function step(dt){
  if(session)return interpolate(dt)
  if(!active||$('panel').open)return
  time+=dt
- const prev=fly(ship,controls(keys),level,time,dt,mode===2?46:16)
+ const prev=fly(ship,controls(held),level,time,dt,mode===2?46:16)
  sync()
  if(prev.boundary)tip('Training boundary')
  const t=target()

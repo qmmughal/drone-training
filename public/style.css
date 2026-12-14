@@ -24,4 +24,10 @@ section{position:absolute;padding:18px 21px}.mission,.stats{left:28px}.mission{t
 @media(max-width:1100px){#hint{bottom:22%}}
 @media(max-height:700px){.mission{top:85px;zoom:.8}.stats{zoom:.82}}
 #bindings div[hidden]{display:none}
+.keys{width:245px}
+#bindings button{width:39px;height:36px;justify-content:center;font:bold 16px 'Segoe UI';background:#ffffff16;border:1px solid #ffffff45;border-radius:8px;touch-action:none;-webkit-touch-callout:none}
+#bindings button[data-key^="Arrow"]{font-size:21px;color:#aeeaff}
+#bindings button:active{background:#e85e20;color:white}
+@media(pointer:coarse){#bindings button{width:46px;height:44px}.keys{width:258px}}
+@media(max-width:600px){header{margin:10px}.brand{font-size:16px;padding:6px}.logo{width:26px}nav button{height:40px;padding:0 10px}#view{display:none}.mission{left:10px;top:68px;scale:.67}.stats{bottom:10px;left:10px;scale:.65}.keys{right:10px;bottom:82px;scale:.88}.keys:has(#bindings:not([hidden])){width:auto;padding:10px}#bindings div{font-size:0;margin-top:4px}#help{font-size:14px}#hint{left:10px;transform:none;bottom:120px}}
 .pilot{position:absolute;z-index:-1;transform:translate(-50%,-100%);color:white;background:#122539dc;border-bottom:3px solid;padding:2px 7px;border-radius:5px;font:bold 13px Arial;pointer-events:none}

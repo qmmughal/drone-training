@@ -6,7 +6,8 @@ export function aircraft(y=3,x=0){
 }
 export function controls(keys){
  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
- return [axis('KeyD','KeyA'),axis('KeyS','KeyW'),axis('KeyQ','KeyE'),
+ return [Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),
+  axis('KeyS','KeyW'),axis('KeyQ','KeyE'),
   Number(keys.has('ArrowUp')||keys.has('Space'))-Number(keys.has('ArrowDown')||keys.has('ShiftLeft'))]
 }
 const {sin,cos,hypot,min,max}=Math
